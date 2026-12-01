@@ -72,6 +72,16 @@ describe('auth', () => {
     expect(bad.status).toBe(400);
     expect(bad.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('supports Bearer token fallback when cookies are not sent', async () => {
+    const login = await request(app).post('/api/auth/login').send({ email: emailA, password });
+    expect(login.status).toBe(200);
+    expect(typeof login.body.token).toBe('string');
+
+    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${login.body.token}`);
+    expect(me.status).toBe(200);
+    expect(me.body.user.email).toBe(emailA);
+  });
 });
 
 describe('experiments', () => {

@@ -38,8 +38,9 @@ router.post(
     const user = await prisma.user.create({
       data: { name, email, passwordHash: await hashPassword(password) },
     });
-    setAuthCookie(res, signToken(user));
-    res.status(201).json({ user: publicUser(user) });
+    const token = signToken(user);
+    setAuthCookie(res, token);
+    res.status(201).json({ user: publicUser(user), token });
   }),
 );
 
@@ -53,8 +54,9 @@ router.post(
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
       throw unauthorized('Invalid email or password');
     }
-    setAuthCookie(res, signToken(user));
-    res.json({ user: publicUser(user) });
+    const token = signToken(user);
+    setAuthCookie(res, token);
+    res.json({ user: publicUser(user), token });
   }),
 );
 
