@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
+    "build": "prisma generate",
     "test": "vitest run",
     "postinstall": "prisma generate",
     "db:create": "node --env-file=.env scripts/create-db.js",
