@@ -14,7 +14,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: CLIENT_ORIGIN
-        value: https://projectilesim.linkpc.net
+        value: https://projectilesimulator.vercel.app
       - key: JWT_SECRET
         generateValue: true
       - key: DATABASE_URL
