@@ -1,10 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-/** "Save experiment" with an optional note. Requires login. */
-export default function SaveBar({ user, run, saved, onSave }) {
+/** "Save experiment" with an optional note for all unsaved runs on screen. Requires login. */
+export default function SaveBar({ user, runs = [], savedIds, onSave }) {
   const [note, setNote] = useState('');
-  const [status, setStatus] = useState({ busy: false, error: '' });
+  const [status, setStatus] = useState({ busy: false, error: '', savedCount: 0 });
+
+  const unsavedRuns = runs.filter((r) => !savedIds?.has(r.id));
+  const hasRuns = runs.length > 0;
+  const allSaved = hasRuns && unsavedRuns.length === 0;
+
+  useEffect(() => {
+    if (!hasRuns) {
+      setStatus({ busy: false, error: '', savedCount: 0 });
+    }
+  }, [hasRuns]);
 
   if (!user) {
     return (
@@ -19,15 +29,21 @@ export default function SaveBar({ user, run, saved, onSave }) {
 
   async function submit(e) {
     e.preventDefault();
-    setStatus({ busy: true, error: '' });
+    if (!unsavedRuns.length) return;
+    const count = unsavedRuns.length;
+    setStatus({ busy: true, error: '', savedCount: 0 });
     try {
-      await onSave(run, note);
+      await onSave(unsavedRuns, note);
       setNote('');
-      setStatus({ busy: false, error: '' });
+      setStatus({ busy: false, error: '', savedCount: count });
     } catch (err) {
-      setStatus({ busy: false, error: err.message });
+      setStatus({ busy: false, error: err.message, savedCount: 0 });
     }
   }
+
+  const labelCount = unsavedRuns.length;
+  const savedCount = status.savedCount || runs.length;
+  const runWord = (n) => (n === 1 ? 'run' : 'runs');
 
   return (
     <section className="panel panel--compact" aria-labelledby="save-title">
@@ -45,14 +61,21 @@ export default function SaveBar({ user, run, saved, onSave }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
-        <button className="button button--primary" type="submit" disabled={!run || saved || status.busy}>
-          {status.busy ? 'Saving...' : saved ? 'Saved' : 'Save'}
+        <button className="button button--primary" type="submit" disabled={!unsavedRuns.length || status.busy}>
+          {status.busy
+            ? `Saving ${labelCount} ${runWord(labelCount)}...`
+            : allSaved
+              ? 'Saved'
+              : labelCount > 0
+                ? `Save ${labelCount} ${runWord(labelCount)}`
+                : 'Save'}
         </button>
       </form>
       <div aria-live="polite">
-        {saved && (
+        {allSaved && (
           <p className="text-ok" style={{ margin: '0.6rem 0 0' }}>
-            Saved. See it in <Link to="/history">History</Link>.
+            Saved {savedCount} {runWord(savedCount)}. See {savedCount === 1 ? 'it' : 'them'} in{' '}
+            <Link to="/history">History</Link>.
           </p>
         )}
         {status.error && (
@@ -60,7 +83,7 @@ export default function SaveBar({ user, run, saved, onSave }) {
             {status.error}
           </p>
         )}
-        {!run && (
+        {!hasRuns && (
           <p className="text-dim" style={{ margin: '0.6rem 0 0' }}>
             Launch a run first.
           </p>

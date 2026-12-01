@@ -222,6 +222,12 @@ export default function Simulator() {
     setSavedIds((prev) => new Set(prev).add(run.id));
   }
 
+  async function saveRuns(runsToSave, note) {
+    for (const run of runsToSave) {
+      await saveRun(run, note);
+    }
+  }
+
   const shotRun = shot ? runs.find((r) => r.id === shot.runId) : null;
 
   // ----- derived view data -----
@@ -366,7 +372,7 @@ export default function Simulator() {
 
           <ResultsPanel run={active} />
           <RunLegend runs={runs} activeId={activeId} onSelect={setActiveId} onRemove={removeRun} />
-          {!inTarget && <SaveBar user={user} run={active} saved={active ? savedIds.has(active.id) : false} onSave={saveRun} />}
+          {!inTarget && <SaveBar user={user} runs={runs} savedIds={savedIds} onSave={saveRuns} />}
         </div>
       </div>
 
