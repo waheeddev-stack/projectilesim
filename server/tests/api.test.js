@@ -62,6 +62,16 @@ describe('auth', () => {
     await agent.post('/api/auth/logout');
     expect((await agent.get('/api/auth/me')).status).toBe(401);
   });
+
+  it('also accepts auth/health routes without the /api prefix', async () => {
+    const health = await request(app).get('/health');
+    expect(health.status).toBe(200);
+    expect(health.body).toEqual({ ok: true });
+
+    const bad = await request(app).post('/auth/register').send({ name: 'A', email: emailA, password: 'short' });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe('VALIDATION_ERROR');
+  });
 });
 
 describe('experiments', () => {

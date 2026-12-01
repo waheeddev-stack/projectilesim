@@ -18,17 +18,21 @@ export const verifyPassword = (password, hash) => bcrypt.compare(password, hash)
 export const signToken = (user) =>
   jwt.sign({ sub: String(user.id) }, secret(), { expiresIn: '7d' });
 
-export function setAuthCookie(res, token) {
-  res.cookie(COOKIE_NAME, token, {
+function cookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
+  return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: MAX_AGE_MS,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
     path: '/',
-  });
+  };
 }
 
-export const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, { path: '/' });
+export function setAuthCookie(res, token) {
+  res.cookie(COOKIE_NAME, token, { ...cookieOptions(), maxAge: MAX_AGE_MS });
+}
+
+export const clearAuthCookie = (res) => res.clearCookie(COOKIE_NAME, cookieOptions());
 
 /** Auth middleware: verifies the JWT cookie (or Bearer token) and sets req.user. */
 export async function requireUser(req, res, next) {

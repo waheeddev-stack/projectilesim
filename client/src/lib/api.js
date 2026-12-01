@@ -1,6 +1,12 @@
 // Thin fetch wrapper for the Express API. Cookies carry the session (httpOnly).
 
-const BASE = import.meta.env.VITE_API_URL || '/api';
+export function resolveApiBase(raw) {
+  const trimmed = (raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '/api';
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+const BASE = resolveApiBase(import.meta.env?.VITE_API_URL);
 
 export class ApiError extends Error {
   constructor(status, code, message) {

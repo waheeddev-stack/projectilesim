@@ -17,21 +17,29 @@ export function createApp() {
   app.use(
     cors({
       // Comma separated list of allowed browser origins.
-      origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim()),
+      origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+        .split(',')
+        .map((s) => s.trim().replace(/\/+$/, ''))
+        .filter(Boolean),
       credentials: true,
     }),
   );
   app.use(express.json({ limit: '50kb' }));
   app.use(cookieParser());
 
-  app.get('/api/health', (req, res) => res.json({ ok: true }));
-  app.use('/api/auth', authRoutes);
-  app.use('/api/experiments', experimentRoutes);
-  app.use('/api/stats', statsRoutes);
-
-  app.use('/api', (req, res) =>
+  const apiRouter = express.Router();
+  apiRouter.get('/health', (req, res) => res.json({ ok: true }));
+  apiRouter.use('/auth', authRoutes);
+  apiRouter.use('/experiments', experimentRoutes);
+  apiRouter.use('/stats', statsRoutes);
+  apiRouter.use((req, res) =>
     res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Unknown API route' } }),
   );
+
+  app.use('/api', apiRouter);
+  app.get('/', (req, res) => res.json({ ok: true, service: 'projectile-api' }));
+  // Fallback mount at root in case a deployed client sets VITE_API_URL without the /api suffix.
+  app.use('/', apiRouter);
   app.use(errorHandler);
   return app;
 }
